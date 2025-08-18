@@ -1,9 +1,8 @@
-package org.apache.kafka.converter;
+package com.vn.fpt.cads.kafka.converter;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
-import org.apache.kafka.converter.CollectorPayload;
 import org.apache.kafka.connect.data.Schema;
 import org.apache.kafka.connect.data.SchemaAndValue;
 import org.apache.kafka.connect.data.SchemaBuilder;
@@ -11,8 +10,7 @@ import org.apache.kafka.connect.data.Struct;
 import org.apache.kafka.connect.errors.DataException;
 import org.apache.kafka.connect.storage.Converter;
 import org.apache.thrift.TException;
-import org.apache.thrift.protocol.TBinaryProtocol;
-import org.apache.thrift.transport.TMemoryInputTransport;
+import org.apache.thrift.TDeserializer;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -27,35 +25,46 @@ public class ThriftConverter implements Converter {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
-    private static final Schema COMMON_SCHEMA = SchemaBuilder.struct().name("common_schema")
+    private static final Schema COMMON_SCHEMA = SchemaBuilder.struct().name("common_schema").optional()
             .field("schema", Schema.OPTIONAL_STRING_SCHEMA)
             .field("data", SchemaBuilder.map(Schema.STRING_SCHEMA, Schema.STRING_SCHEMA).optional().build())
             .build();
 
-    private static final Schema CO_TYPE = SchemaBuilder.struct().name("co_type")
+    private static final Schema CO_TYPE = SchemaBuilder.struct().name("co_type").optional()
             .field("schema", Schema.OPTIONAL_STRING_SCHEMA)
             .field("data", SchemaBuilder.array(COMMON_SCHEMA).optional().build())
             .build();
 
-    private static final Schema UE_PR_TYPE = SchemaBuilder.struct().name("ue_pr_type")
+    private static final Schema UE_PR_TYPE = SchemaBuilder.struct().name("ue_pr_type").optional()
             .field("schema", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("data", COMMON_SCHEMA)
+            .field("data", COMMON_SCHEMA).optional()
             .build();
 
     private static final Schema DATA_ROW_TYPE = SchemaBuilder.struct().name("data_row")
-            .field("aid", Schema.OPTIONAL_STRING_SCHEMA).field("cd", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("cs", Schema.OPTIONAL_STRING_SCHEMA).field("cx", CO_TYPE) // Nested Base64 JSON
-            .field("ds", Schema.OPTIONAL_STRING_SCHEMA).field("uid", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("dtm", Schema.OPTIONAL_STRING_SCHEMA).field("duid", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("e", Schema.OPTIONAL_STRING_SCHEMA).field("eid", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("lang", Schema.OPTIONAL_STRING_SCHEMA).field("p", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("aid", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("cd", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("cs", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("cx", CO_TYPE) // Nested Base64 JSON
+            .field("ds", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("uid", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("dtm", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("duid", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("e", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("eid", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("lang", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("p", Schema.OPTIONAL_STRING_SCHEMA)
             .field("ue_px", UE_PR_TYPE)
             .field("page", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("refr", Schema.OPTIONAL_STRING_SCHEMA).field("res", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("sid", Schema.OPTIONAL_STRING_SCHEMA).field("stm", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("tna", Schema.OPTIONAL_STRING_SCHEMA).field("tv", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("tz", Schema.OPTIONAL_STRING_SCHEMA).field("url", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("vid", Schema.OPTIONAL_STRING_SCHEMA).field("vp", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("refr", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("res", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("sid", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("stm", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("tna", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("tv", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("tz", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("url", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("vid", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("vp", Schema.OPTIONAL_STRING_SCHEMA)
             .field("ue_pr", UE_PR_TYPE)
             .field("co", CO_TYPE)
             .build();
@@ -65,13 +74,19 @@ public class ThriftConverter implements Converter {
             .build();
 
     public static final Schema RESULT_SCHEMA = SchemaBuilder.struct().name("collector_payload")
-            .field("schema_str", Schema.OPTIONAL_STRING_SCHEMA).field("ipAddress", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("timestamp", Schema.OPTIONAL_INT64_SCHEMA).field("encoding", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("collector", Schema.OPTIONAL_STRING_SCHEMA).field("userAgent", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("refererUri", Schema.OPTIONAL_STRING_SCHEMA).field("path", Schema.OPTIONAL_STRING_SCHEMA)
-            .field("querystring", Schema.OPTIONAL_STRING_SCHEMA).field("body", BODY_TYPE)
+            .field("schema_str", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("ipAddress", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("timestamp", Schema.OPTIONAL_INT64_SCHEMA)
+            .field("encoding", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("collector", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("userAgent", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("refererUri", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("path", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("querystring", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("body", BODY_TYPE).optional()
             .field("headers", SchemaBuilder.array(Schema.OPTIONAL_STRING_SCHEMA).optional().build())
-            .field("contentType", Schema.OPTIONAL_STRING_SCHEMA).field("hostname", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("contentType", Schema.OPTIONAL_STRING_SCHEMA)
+            .field("hostname", Schema.OPTIONAL_STRING_SCHEMA)
             .field("networkUserId", Schema.OPTIONAL_STRING_SCHEMA)
             .build();
 
@@ -92,10 +107,9 @@ public class ThriftConverter implements Converter {
         }
 
         try {
-            TMemoryInputTransport transport = new TMemoryInputTransport(value);
-            TBinaryProtocol protocol = new TBinaryProtocol(transport);
+            TDeserializer deserializer = new TDeserializer();
             CollectorPayload payload = new CollectorPayload();
-            payload.read(protocol);
+            deserializer.deserialize(payload, value);
 
             Struct resultStruct = new Struct(RESULT_SCHEMA)
                     .put("schema_str", payload.getSchema())
@@ -125,7 +139,7 @@ public class ThriftConverter implements Converter {
     private Struct parseBody(String bodyJson) throws IOException {
         Struct bodyStruct = new Struct(BODY_TYPE);
         if (bodyJson == null || bodyJson.isEmpty()) {
-            return bodyStruct;
+            return null;
         }
 
         JsonNode rootNode = OBJECT_MAPPER.readTree(bodyJson);
@@ -136,7 +150,6 @@ public class ThriftConverter implements Converter {
             for (JsonNode itemNode : (ArrayNode) dataNode) {
                 Struct dataRowStruct = new Struct(DATA_ROW_TYPE);
 
-                // Populate all simple key-value fields
                 putField(dataRowStruct, "aid", itemNode); putField(dataRowStruct, "cd", itemNode);
                 putField(dataRowStruct, "cs", itemNode); putField(dataRowStruct, "ds", itemNode);
                 putField(dataRowStruct, "uid", itemNode); putField(dataRowStruct, "dtm", itemNode);
@@ -157,7 +170,6 @@ public class ThriftConverter implements Converter {
                     String uePxJson = new String(Base64.getDecoder().decode(itemNode.get("ue_px").asText()), StandardCharsets.UTF_8);
                     dataRowStruct.put("ue_px", parseUePr(uePxJson));
                 }
-
                 if (itemNode.has("ue_pr")) {
                     dataRowStruct.put("ue_pr", parseUePr(itemNode.get("ue_pr").toString()));
                 }

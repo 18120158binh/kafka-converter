@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>org.apache.kafka.converter</groupId>
+    <groupId>com.vn.fpt.cads.kafka.converter</groupId>
     <artifactId>kafka-converter</artifactId>
     <version>1.0.0</version>
 
@@ -13,7 +13,7 @@
         <maven.compiler.target>11</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <kafka.version>2.8.1</kafka.version>
-        <thrift.version>0.16.0</thrift.version>
+        <thrift.version>0.21.0</thrift.version>
         <jackson.version>2.13.3</jackson.version>
     </properties>
 
@@ -35,6 +35,11 @@
             <artifactId>jackson-databind</artifactId>
             <version>${jackson.version}</version>
             <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.annotation</groupId>
+            <artifactId>jakarta.annotation-api</artifactId>
+            <version>2.1.1</version>
         </dependency>
     </dependencies>
 
